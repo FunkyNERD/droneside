@@ -101,7 +101,7 @@ fun LiveScreen(refreshKey: Int, viewModel: LiveViewModel = viewModel()) {
         club == null && state.clubsError -> EmptyState(
             DsIcons.Live,
             "Couldn't reach AUFPV",
-            "Check your connection and tap refresh",
+            "Check your connection and pull down to retry",
             modifier = Modifier.padding(bottom = 16.dp)
         )
         club == null -> ClubPicker(state.clubs, onSelect = viewModel::selectClub)

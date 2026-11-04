@@ -15,12 +15,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -123,6 +129,7 @@ private fun NavHostController.switchTab(route: String) = navigate(route) {
     launchSingleTop = true
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DronesideApp(openLiveRequests: Int = 0) {
     val navController = rememberNavController()
@@ -134,6 +141,8 @@ fun DronesideApp(openLiveRequests: Int = 0) {
     val currentRoute = backStackEntry?.destination?.route
     val isTabRoute = currentRoute == null || tabs.any { it.route == currentRoute }
     var refreshKey by remember { mutableIntStateOf(0) }
+    var pulling by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     val (headerContext, title) = headerFor(backStackEntry)
 
     Box(
@@ -147,22 +156,31 @@ fun DronesideApp(openLiveRequests: Int = 0) {
                 TabHeader(
                     context = headerContext,
                     title = title,
-                    onRefresh = { refreshKey++ },
                     onSettings = { navController.navigate(Routes.SETTINGS) }
                 )
             } else {
                 DetailHeader(
                     context = headerContext,
                     title = title,
-                    onBack = { navController.popBackStack() },
-                    onRefresh = if (currentRoute == Routes.SETTINGS) null else ({ refreshKey++ })
+                    onBack = { navController.popBackStack() }
                 )
             }
 
+            // Pull down on any screen to reload it; the indicator is brief, the screen shows its own loading state.
+            PullToRefreshBox(
+                isRefreshing = pulling,
+                onRefresh = {
+                    if (currentRoute == Routes.SETTINGS) return@PullToRefreshBox
+                    pulling = true
+                    refreshKey++
+                    scope.launch { delay(700); pulling = false }
+                },
+                modifier = Modifier.weight(1f)
+            ) {
             NavHost(
                 navController = navController,
                 startDestination = Routes.DASHBOARD,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.fillMaxSize()
             ) {
                 composable(Routes.DASHBOARD) {
                     DashboardScreen(
@@ -287,6 +305,7 @@ fun DronesideApp(openLiveRequests: Int = 0) {
                     )
                 }
             }
+            }
 
             // Always visible, and part of the layout (not an overlay) so screens never sit underneath it.
             FloatingTabBar(
@@ -301,7 +320,7 @@ fun DronesideApp(openLiveRequests: Int = 0) {
 }
 
 @Composable
-private fun TabHeader(context: String, title: String, onRefresh: () -> Unit, onSettings: () -> Unit) {
+private fun TabHeader(context: String, title: String, onSettings: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -320,17 +339,11 @@ private fun TabHeader(context: String, title: String, onRefresh: () -> Unit, onS
             }
         }
         RoundIconButton(DsIcons.Settings, contentDescription = "Settings", onClick = onSettings)
-        RoundIconButton(
-            DsIcons.Refresh,
-            contentDescription = "Refresh",
-            onClick = onRefresh,
-            modifier = Modifier.padding(start = 8.dp)
-        )
     }
 }
 
 @Composable
-private fun DetailHeader(context: String, title: String, onBack: () -> Unit, onRefresh: (() -> Unit)?) {
+private fun DetailHeader(context: String, title: String, onBack: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -342,7 +355,6 @@ private fun DetailHeader(context: String, title: String, onBack: () -> Unit, onR
             }
             Text(title, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = DsInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (onRefresh != null) RoundIconButton(DsIcons.Refresh, contentDescription = "Refresh", onClick = onRefresh)
     }
 }
 
