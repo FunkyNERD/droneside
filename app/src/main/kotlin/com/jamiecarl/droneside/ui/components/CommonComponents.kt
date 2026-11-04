@@ -55,9 +55,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** Space a tab screen's list leaves at the bottom so the floating tab bar never covers its last row. */
-val FloatingNavClearance = 116.dp
-
 fun Modifier.dsCard(
     radius: Dp = 20.dp,
     background: Color = DsSurface,

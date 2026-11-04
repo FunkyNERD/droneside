@@ -25,7 +25,6 @@ import com.jamiecarl.droneside.data.repository.FpvTracksideRepository
 import com.jamiecarl.droneside.ui.components.DsIcons
 import com.jamiecarl.droneside.ui.components.EmptyState
 import com.jamiecarl.droneside.ui.components.EventCard
-import com.jamiecarl.droneside.ui.components.FloatingNavClearance
 import com.jamiecarl.droneside.ui.components.FullScreenLoading
 import com.jamiecarl.droneside.ui.components.SearchField
 import com.jamiecarl.droneside.ui.components.SegmentedControl
@@ -124,7 +123,7 @@ fun ExploreScreen(
             events.isEmpty() ->
                 EmptyState(DsIcons.Calendar, "No ${timeframes[selectedTab].lowercase()} events found")
             else -> LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = FloatingNavClearance),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(events, key = { it.id }) { event ->

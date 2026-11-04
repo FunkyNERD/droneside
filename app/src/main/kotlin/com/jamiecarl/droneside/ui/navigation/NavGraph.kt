@@ -117,10 +117,10 @@ private fun NavHostController.openLive(context: Context, baseUrl: String, eventI
     switchTab(Routes.LIVE)
 }
 
+/** Jumps to a tab's root screen, dropping anything (events, rounds...) stacked above it. */
 private fun NavHostController.switchTab(route: String) = navigate(route) {
-    popUpTo(graph.findStartDestination().id) { saveState = true }
+    popUpTo(graph.findStartDestination().id)
     launchSingleTop = true
-    restoreState = true
 }
 
 @Composable
@@ -162,7 +162,7 @@ fun DronesideApp(openLiveRequests: Int = 0) {
             NavHost(
                 navController = navController,
                 startDestination = Routes.DASHBOARD,
-                modifier = Modifier.weight(1f).let { if (isTabRoute) it else it.navigationBarsPadding() }
+                modifier = Modifier.weight(1f)
             ) {
                 composable(Routes.DASHBOARD) {
                     DashboardScreen(
@@ -287,16 +287,14 @@ fun DronesideApp(openLiveRequests: Int = 0) {
                     )
                 }
             }
-        }
 
-        if (isTabRoute) {
+            // Always visible, and part of the layout (not an overlay) so screens never sit underneath it.
             FloatingTabBar(
                 currentRoute = currentRoute ?: Routes.DASHBOARD,
                 onSelect = { navController.switchTab(it) },
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
-                    .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
+                    .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp)
             )
         }
     }

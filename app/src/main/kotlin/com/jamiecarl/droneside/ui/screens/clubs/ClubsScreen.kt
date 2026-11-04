@@ -33,7 +33,6 @@ import com.jamiecarl.droneside.data.repository.FpvTracksideRepository
 import com.jamiecarl.droneside.ui.components.ClubLogo
 import com.jamiecarl.droneside.ui.components.DsIcons
 import com.jamiecarl.droneside.ui.components.EmptyState
-import com.jamiecarl.droneside.ui.components.FloatingNavClearance
 import com.jamiecarl.droneside.ui.components.FullScreenLoading
 import com.jamiecarl.droneside.ui.components.SearchField
 import com.jamiecarl.droneside.ui.components.dsCard
@@ -99,7 +98,7 @@ fun ClubsScreen(
                 EmptyState(DsIcons.Search, "No clubs match \"${searchText.trim()}\"")
             filteredClubs.isEmpty() -> EmptyState(DsIcons.Users, "No clubs found")
             else -> LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = FloatingNavClearance),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(filteredClubs, key = { it.id }) { club ->

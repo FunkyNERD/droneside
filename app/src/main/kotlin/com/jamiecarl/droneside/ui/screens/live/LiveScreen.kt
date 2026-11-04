@@ -59,7 +59,6 @@ import com.jamiecarl.droneside.data.live.UpcomingRace
 import com.jamiecarl.droneside.ui.components.ClubLogo
 import com.jamiecarl.droneside.ui.components.DsIcons
 import com.jamiecarl.droneside.ui.components.EmptyState
-import com.jamiecarl.droneside.ui.components.FloatingNavClearance
 import com.jamiecarl.droneside.ui.components.FullScreenLoading
 import com.jamiecarl.droneside.ui.components.SectionLabel
 import com.jamiecarl.droneside.ui.components.dsCard
@@ -103,7 +102,7 @@ fun LiveScreen(refreshKey: Int, viewModel: LiveViewModel = viewModel()) {
             DsIcons.Live,
             "Couldn't reach AUFPV",
             "Check your connection and tap refresh",
-            modifier = Modifier.padding(bottom = FloatingNavClearance)
+            modifier = Modifier.padding(bottom = 16.dp)
         )
         club == null -> ClubPicker(state.clubs, onSelect = viewModel::selectClub)
         else -> LiveContent(
@@ -129,7 +128,7 @@ fun LiveScreen(refreshKey: Int, viewModel: LiveViewModel = viewModel()) {
 private fun ClubPicker(clubs: List<LiveClub>, onSelect: (LiveClub) -> Unit) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = FloatingNavClearance),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
@@ -178,7 +177,7 @@ private fun LiveContent(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = FloatingNavClearance),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item(key = "club") {
