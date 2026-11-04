@@ -44,6 +44,17 @@ object AufpvClient {
         clubs.also { clubsCache = it }
     }
 
+    private class CachedEvents(val events: List<LiveEventRef>, val atMs: Long)
+    private val eventsCache = java.util.concurrent.ConcurrentHashMap<String, CachedEvents>()
+    private const val EVENTS_TTL_MS = 5 * 60_000L
+
+    /** The club's event picker, cached for a few minutes since every event page asks for it. */
+    suspend fun events(baseUrl: String): List<LiveEventRef> {
+        val now = System.currentTimeMillis()
+        eventsCache[baseUrl]?.takeIf { now - it.atMs < EVENTS_TTL_MS }?.let { return it.events }
+        return snapshot(baseUrl, null).events.also { eventsCache[baseUrl] = CachedEvents(it, now) }
+    }
+
     /** With no [eventId] the site picks the club's current event. */
     suspend fun snapshot(baseUrl: String, eventId: Int?): LiveSnapshot = parseSnapshot(baseUrl, snapshotHtml(baseUrl, eventId))
 

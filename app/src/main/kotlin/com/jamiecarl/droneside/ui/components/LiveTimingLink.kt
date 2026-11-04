@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -24,9 +25,15 @@ import com.jamiecarl.droneside.ui.theme.DsLiveInk
 import com.jamiecarl.droneside.ui.theme.DsLiveSurface
 import com.jamiecarl.droneside.ui.theme.MonoDs
 
-/** Green call-to-action that opens the Live tab on a club's AUFPV timing. */
+/** Green call-to-action that opens the Live tab on a club's (or one event's) AUFPV timing. */
 @Composable
-fun LiveTimingLink(title: String, subtitle: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun LiveTimingLink(
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitleColor: Color = DsLiveInk
+) {
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -38,7 +45,7 @@ fun LiveTimingLink(title: String, subtitle: String, onClick: () -> Unit, modifie
         Icon(DsIcons.Live, contentDescription = null, tint = DsLive, modifier = Modifier.size(20.dp))
         Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(title, color = DsInk, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(subtitle, fontFamily = MonoDs, fontSize = 11.sp, color = DsLiveInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, fontFamily = MonoDs, fontSize = 11.sp, color = subtitleColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Icon(DsIcons.ChevronRight, contentDescription = null, tint = DsLiveInk, modifier = Modifier.size(18.dp))
     }

@@ -24,6 +24,38 @@ fun List<LiveClub>.matchTracksideClub(tracksideName: String?): LiveClub? {
 
 data class LiveEventRef(val id: Int, val name: String, val live: Boolean)
 
+/** Lowercase words of letters and digits, so "Meet 1" can't match inside "Meet 10". */
+private fun words(name: String) = name.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
+
+/** True when [inner]'s words appear as a run inside [outer]. */
+private fun containsWords(outer: List<String>, inner: List<String>) =
+    inner.isNotEmpty() && outer.windowed(inner.size).any { it == inner }
+
+/**
+ * Finds the AUFPV event for an FPVTrackside event. The two systems share no ids, so this goes by name: an exact
+ * match (ignoring case and punctuation) first, preferring a live one when the site lists the same name twice.
+ * Otherwise one name's words must appear inside the other's ("Meet 5" in "Meet 5 [MultiGP Regional Qualifier]"),
+ * and only when exactly one event fits, so an ambiguous name gets no link rather than the wrong one.
+ */
+fun List<LiveEventRef>.matchTracksideEvent(tracksideName: String?): LiveEventRef? {
+    val wanted = normalise(tracksideName ?: return null)
+    if (wanted.isEmpty()) return null
+    val exact = filter { normalise(it.name) == wanted }
+    if (exact.isNotEmpty()) return exact.firstOrNull { it.live } ?: exact.first()
+
+    val wantedWords = words(tracksideName)
+    val partial = filter { event ->
+        val eventWords = words(event.name)
+        val shorter = if (eventWords.size < wantedWords.size) eventWords else wantedWords
+        // Short names like "A Main" or "May GQ" turn up inside too many others to be trusted.
+        shorter.size >= MIN_PARTIAL_WORDS &&
+            (containsWords(eventWords, wantedWords) || containsWords(wantedWords, eventWords))
+    }
+    return partial.singleOrNull()
+}
+
+private const val MIN_PARTIAL_WORDS = 3
+
 enum class LiveRaceState { PENDING, RUNNING, ENDED;
     companion object {
         fun parse(value: String?): LiveRaceState = when (value?.lowercase()) {

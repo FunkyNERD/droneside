@@ -109,9 +109,11 @@ private fun headerFor(entry: NavBackStackEntry?): Pair<String, String> = when (e
 private fun NavHostController.openEvent(event: Event) =
     navigate(Routes.eventDetails(event.id, event.name, event.club.name ?: "Unknown Club"))
 
-/** Points the Live tab at an AUFPV club site and switches to it. */
-private fun NavHostController.openLive(context: Context, baseUrl: String) {
-    LiveClubStore(context).set(baseUrl)
+/** Points the Live tab at an AUFPV club site (and optionally one of its events) and switches to it. */
+private fun NavHostController.openLive(context: Context, baseUrl: String, eventId: Int? = null) {
+    val store = LiveClubStore(context)
+    if (eventId != null) store.setPendingEvent(baseUrl, eventId)
+    store.set(baseUrl)
     switchTab(Routes.LIVE)
 }
 
@@ -212,7 +214,8 @@ fun DronesideApp(openLiveRequests: Int = 0) {
                         },
                         onOpenPilot = { pilot ->
                             navController.navigate(Routes.pilotDetails(eventId, pilot.id, eventName))
-                        }
+                        },
+                        onOpenLive = { baseUrl, liveEventId -> navController.openLive(context, baseUrl, liveEventId) }
                     )
                 }
                 composable(

@@ -31,6 +31,11 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.jamiecarl.droneside.data.live.AufpvClient
+import com.jamiecarl.droneside.data.live.LiveClub
+import com.jamiecarl.droneside.data.live.LiveEventRef
+import com.jamiecarl.droneside.data.live.matchTracksideClub
+import com.jamiecarl.droneside.data.live.matchTracksideEvent
 import com.jamiecarl.droneside.data.model.Channel
 import com.jamiecarl.droneside.data.model.Pilot
 import com.jamiecarl.droneside.data.model.RaceSummary
@@ -42,6 +47,7 @@ import com.jamiecarl.droneside.ui.components.Chip
 import com.jamiecarl.droneside.ui.components.DsIcons
 import com.jamiecarl.droneside.ui.components.EmptyState
 import com.jamiecarl.droneside.ui.components.FullScreenLoading
+import com.jamiecarl.droneside.ui.components.LiveTimingLink
 import com.jamiecarl.droneside.ui.components.PilotAvatar
 import com.jamiecarl.droneside.ui.components.SegmentedControl
 import com.jamiecarl.droneside.ui.components.dsCard
@@ -50,6 +56,8 @@ import com.jamiecarl.droneside.ui.theme.DsCyanBorder
 import com.jamiecarl.droneside.ui.theme.DsCyanSurface
 import com.jamiecarl.droneside.ui.theme.DsInk
 import com.jamiecarl.droneside.ui.theme.DsInk2
+import com.jamiecarl.droneside.ui.theme.DsLive
+import com.jamiecarl.droneside.ui.theme.DsLiveInk
 import com.jamiecarl.droneside.ui.theme.DsMuted
 import com.jamiecarl.droneside.ui.theme.MonoDs
 import com.jamiecarl.droneside.util.formatRaceTime
@@ -66,7 +74,10 @@ data class EventDetailsUiState(
     val rounds: List<Round> = emptyList(),
     val pilots: List<Pilot> = emptyList(),
     val raceSummaries: List<RaceSummary> = emptyList(),
-    val channels: List<Channel> = emptyList()
+    val channels: List<Channel> = emptyList(),
+    /** The club's AUFPV site and this event on it, when the event shows up in live timing. */
+    val liveClub: LiveClub? = null,
+    val liveEvent: LiveEventRef? = null
 )
 
 class EventDetailsViewModel : ViewModel() {
@@ -77,9 +88,11 @@ class EventDetailsViewModel : ViewModel() {
 
     private var lastKey: Int? = null
 
-    fun load(eventId: String, refreshKey: Int) {
+    fun load(eventId: String, eventName: String, clubName: String, refreshKey: Int) {
         if (lastKey == refreshKey) return
         lastKey = refreshKey
+        // Its own coroutine so a slow or offline AUFPV site never holds up the FPVTrackside data.
+        viewModelScope.launch { findLiveEvent(eventName, clubName) }
         viewModelScope.launch {
             runCatching {
                 val channels = repository.getChannelsForEvent(eventId)
@@ -103,6 +116,21 @@ class EventDetailsViewModel : ViewModel() {
             }.onFailure { _state.value = _state.value.copy(loadingSummaries = false) }
         }
     }
+
+    /** Best effort: any failure or a name that doesn't match just means no live timing link. */
+    private suspend fun findLiveEvent(eventName: String, clubName: String) {
+        if (clubName.isBlank() || clubName == UNKNOWN_CLUB) return
+        runCatching {
+            val club = AufpvClient.clubs().matchTracksideClub(clubName) ?: return
+            val event = AufpvClient.events(club.baseUrl).matchTracksideEvent(eventName) ?: return
+            _state.value = _state.value.copy(liveClub = club, liveEvent = event)
+        }
+    }
+
+    private companion object {
+        /** What the nav graph passes when FPVTrackside has no club name for the event. */
+        const val UNKNOWN_CLUB = "Unknown Club"
+    }
 }
 
 @Composable
@@ -113,9 +141,10 @@ fun EventDetailsScreen(
     refreshKey: Int,
     onOpenRound: (Round) -> Unit,
     onOpenPilot: (Pilot) -> Unit,
+    onOpenLive: (baseUrl: String, eventId: Int) -> Unit,
     viewModel: EventDetailsViewModel = viewModel()
 ) {
-    LaunchedEffect(eventId, refreshKey) { viewModel.load(eventId, refreshKey) }
+    LaunchedEffect(eventId, refreshKey) { viewModel.load(eventId, eventName, clubName, refreshKey) }
     val state by viewModel.state.collectAsState()
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
 
@@ -138,6 +167,18 @@ fun EventDetailsScreen(
         ) {
             Text(clubName, color = DsMuted, fontSize = 13.sp)
             Text(eventName, color = DsInk, fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 29.sp, letterSpacing = (-0.3).sp)
+        }
+
+        val liveClub = state.liveClub
+        val liveEvent = state.liveEvent
+        if (liveClub != null && liveEvent != null) {
+            LiveTimingLink(
+                title = "Live timing",
+                subtitle = if (liveEvent.live) "● LIVE" else liveEvent.name,
+                subtitleColor = if (liveEvent.live) DsLive else DsLiveInk,
+                onClick = { onOpenLive(liveClub.baseUrl, liveEvent.id) },
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+            )
         }
 
         SegmentedControl(

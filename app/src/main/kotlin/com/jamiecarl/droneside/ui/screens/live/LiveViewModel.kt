@@ -108,13 +108,19 @@ class LiveViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun followStoredClub() {
         val url = liveClubStore.get() ?: return
-        if (_state.value.club?.baseUrl == url) return
+        if (_state.value.club?.baseUrl == url) {
+            // Same club, but an event page may have asked for one of its events.
+            if (liveClubStore.hasPendingEvent()) liveClubStore.takePendingEvent(url)?.let(::selectEvent)
+            return
+        }
         _state.value.clubs.firstOrNull { it.baseUrl == url }?.let(::selectClub)
     }
 
     fun selectClub(club: LiveClub) {
         liveClubStore.set(club.baseUrl)
-        _state.update { it.copy(club = club, pinnedEventId = null) }
+        // An event page's link opens that event; otherwise follow the club's current one.
+        val pinned = liveClubStore.takePendingEvent(club.baseUrl)
+        _state.update { it.copy(club = club, pinnedEventId = pinned) }
         restartSession()
     }
 
