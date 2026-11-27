@@ -1,0 +1,88 @@
+# When a version tag (v1.2.3) is pushed: runs the tests, builds a signed APK and records it as a
+# Forgejo release with notes taken from the commit messages since the previous tag.
+#
+# Repository secrets (Settings > Actions > Secrets):
+#   DRONESIDE_KEYSTORE_B64       base64 of the release keystore (base64 -w0 release-key.keystore)
+#   DRONESIDE_KEYSTORE_PASSWORD  keystore password
+#   DRONESIDE_KEY_ALIAS          key alias
+#   DRONESIDE_KEY_PASSWORD       key password
+#   RELEASE_TOKEN                optional: an access token with write:repository, if the job's own token
+#                                isn't allowed to create releases on your instance
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  release:
+    runs-on: docker
+    container:
+      image: node:24-bookworm
+    defaults:
+      run:
+        shell: bash
+    env:
+      ANDROID_HOME: /opt/android-sdk
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install JDK 17 and tools
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq openjdk-17-jdk-headless unzip >/dev/null
+
+      - name: Install Android SDK
+        run: |
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          curl -sSfL -o /tmp/tools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          unzip -q /tmp/tools.zip -d "$ANDROID_HOME/cmdline-tools"
+          mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+          # yes dies of SIGPIPE when sdkmanager stops reading, which pipefail would turn into a failed step.
+          (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" >/dev/null
+
+      - name: Test and build
+        env:
+          DRONESIDE_KEYSTORE_B64: ${{ secrets.DRONESIDE_KEYSTORE_B64 }}
+          DRONESIDE_KEYSTORE_PASSWORD: ${{ secrets.DRONESIDE_KEYSTORE_PASSWORD }}
+          DRONESIDE_KEY_ALIAS: ${{ secrets.DRONESIDE_KEY_ALIAS }}
+          DRONESIDE_KEY_PASSWORD: ${{ secrets.DRONESIDE_KEY_PASSWORD }}
+        run: |
+          # Every release must be signed with the same key, or it won't install over the last one.
+          if [ -z "$DRONESIDE_KEYSTORE_B64" ]; then echo "DRONESIDE_KEYSTORE_B64 secret is missing"; exit 1; fi
+          # The build picks the key up from release-key.keystore in the project root (git-ignored).
+          echo "$DRONESIDE_KEYSTORE_B64" | base64 -d > release-key.keystore
+          ./gradlew --no-daemon -q testDebugUnitTest assembleRelease -PdronesideVersion="$GITHUB_REF_NAME"
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk "dist/droneside-${GITHUB_REF_NAME#v}.apk"
+
+      - name: Release notes
+        run: |
+          tag="$GITHUB_REF_NAME"
+          prev=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$tag^" 2>/dev/null || true)
+          # The first line of each message, not %s: a message without a blank line after its title
+          # would otherwise put its whole body in the notes.
+          git log --format=%H ${prev:+$prev..}"$tag" | while read -r h; do
+            echo "- $(git log -1 --format=%B "$h" | head -1)"
+          done > dist/notes.md
+
+      - name: Record the Forgejo release
+        env:
+          TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+          API: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}
+        run: |
+          apt-get install -y -qq jq >/dev/null
+          tag="$GITHUB_REF_NAME"
+          notes=$(cat dist/notes.md)
+          body=$(jq -n --arg tag "$tag" --arg notes "$notes" '{tag_name: $tag, name: ("DroneSide " + $tag), body: $notes}')
+          id=$(curl -sSf -X POST -H "Authorization: token $TOKEN" -H "Content-Type: application/json" \
+            -d "$body" "$API/releases" | jq -r .id)
+          for f in dist/*.apk; do
+            curl -sSf -X POST -H "Authorization: token $TOKEN" \
+              -F "attachment=@$f" "$API/releases/$id/assets?name=$(basename "$f")" >/dev/null
+          done
+          echo "Published $tag (release $id)"

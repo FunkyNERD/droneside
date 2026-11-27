@@ -4,6 +4,15 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// Release builds get their version from the tag (CI passes -PdronesideVersion=v1.2.3).
+val releaseVersion = (findProperty("dronesideVersion") as String?)?.removePrefix("v")?.takeIf { it.isNotBlank() }
+
+/** 1.2.3 becomes 10203, so every release installs over the one before. */
+fun versionCodeOf(v: String): Int {
+    val (major, minor, patch) = (v.substringBefore('-').substringBefore('+').split('.').map { it.toIntOrNull() ?: 0 } + listOf(0, 0, 0)).take(3)
+    return major * 10_000 + minor * 100 + patch
+}
+
 android {
     namespace = "com.jamiecarl.droneside"
     compileSdk = 35
@@ -12,8 +21,8 @@ android {
         applicationId = "com.jamiecarl.droneside"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "1.0.7"
+        versionCode = releaseVersion?.let(::versionCodeOf) ?: 7
+        versionName = releaseVersion ?: "1.0.7"
     }
 
     signingConfigs {
