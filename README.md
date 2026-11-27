@@ -66,6 +66,13 @@ DRONESIDE_KEYSTORE_PASSWORD=... DRONESIDE_KEY_ALIAS=... DRONESIDE_KEY_PASSWORD=.
 ```
 
 The release build is signed with `release-key.keystore` in the project root (not committed).
+`scripts/make-release-key.sh` creates a new key and prints the values for the Forgejo secrets
+(`DRONESIDE_KEYSTORE_B64`, `DRONESIDE_KEYSTORE_PASSWORD`, `DRONESIDE_KEY_ALIAS`, `DRONESIDE_KEY_PASSWORD`).
+
+### Releases
+Pushing a version tag (`git tag v1.2.3 && git push origin v1.2.3`) runs `.forgejo/workflows/release.yml`,
+which tests, builds a signed APK and publishes it as a Forgejo release. Every release must be signed
+with the same key, or it won't install over the previous one.
 
 ## Version History
 
