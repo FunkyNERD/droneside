@@ -1,5 +1,7 @@
 # Droneside
 
+Product page: [funkynerd.com/products/droneside](https://funkynerd.com/products/droneside)
+
 The [FPVTrackside](https://fpvtrackside.com) Companion App — a native Android app for FPV drone racing enthusiasts.
 
 ## Overview
