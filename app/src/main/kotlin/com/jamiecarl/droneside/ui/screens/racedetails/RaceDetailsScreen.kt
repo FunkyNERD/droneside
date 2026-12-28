@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -232,6 +233,7 @@ private fun Podium(ordered: List<ResultSummary>, eventType: String, pilotOf: (St
     ) {
         ordered.forEach { result ->
             val first = result.position == "1"
+            // Minimum heights: a block grows rather than cut off its time when the text is large.
             val blockHeight = when (result.position?.toIntOrNull() ?: 3) {
                 1 -> 104.dp
                 2 -> 78.dp
@@ -253,13 +255,13 @@ private fun Podium(ordered: List<ResultSummary>, eventType: String, pilotOf: (St
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(blockHeight)
+                        .heightIn(min = blockHeight)
                         .let {
                             val shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 6.dp, bottomEnd = 6.dp)
                             if (first) it.background(DsCyanSurface, shape).border(1.dp, DsCyanBorder, shape)
                             else it.background(DsSurface, shape).border(1.dp, DsLine, shape)
                         }
-                        .padding(horizontal = 6.dp),
+                        .padding(horizontal = 6.dp, vertical = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
@@ -268,11 +270,13 @@ private fun Podium(ordered: List<ResultSummary>, eventType: String, pilotOf: (St
                         fontFamily = MonoDs,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = if (first) 22.sp else 16.sp,
+                        lineHeight = if (first) 26.sp else 20.sp,
                         color = if (first) DsCyan else DsMuted
                     )
                     Text(
                         pilot?.name ?: "Unknown Pilot",
                         fontSize = if (first) 13.sp else 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = if (first) FontWeight.SemiBold else FontWeight.Normal,
                         color = if (first) DsInk else DsInk2,
                         maxLines = 1,
@@ -283,6 +287,7 @@ private fun Podium(ordered: List<ResultSummary>, eventType: String, pilotOf: (St
                         displayTime(result, eventType),
                         fontFamily = MonoDs,
                         fontSize = 11.sp,
+                        lineHeight = 14.sp,
                         color = if (first) DsCyan else DsMuted
                     )
                 }
